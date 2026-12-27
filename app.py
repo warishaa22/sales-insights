@@ -23,3 +23,12 @@ if file is not None:
 
     st.subheader("Daily sales")
     st.line_chart(df.groupby("date")["total"].sum())
+
+    st.subheader("Quick insights")
+
+    qty = df.groupby("item")["quantity"].sum()
+    st.write("Best selling item:", qty.idxmax())
+    st.write("Least selling item:", qty.idxmin())
+
+    day_sales = df.groupby("date")["total"].sum()
+    st.write("Best day:", day_sales.idxmax())
