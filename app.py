@@ -3,16 +3,29 @@ import pandas as pd
 
 st.title("Sales Insights App")
 
-file = st.file_uploader("Upload your sales CSV", type="csv")
+file = st.file_uploader("Upload your sales file", type=["csv", "xlsx"])
 
 if file is not None:
-    df = pd.read_csv(file)
+    if file.name.lower().endswith(".csv"):
+        df = pd.read_csv(file)
+    else:
+        df = pd.read_excel(file)
+
+    # make column names small letters
+    df.columns = df.columns.str.strip().str.lower()
+
+    needed = ["date", "item", "quantity", "price"]
+    for col in needed:
+        if col not in df.columns:
+            st.error("Your file needs these columns: date, item, quantity, price")
+            st.stop()
 
     # clean the data
     df["item"] = df["item"].str.strip().str.title()
-    df = df.dropna(subset=["date", "item", "quantity", "price"])
+    df["date"] = pd.to_datetime(df["date"], errors="coerce")
+    df = df.dropna(subset=needed)
+    df["date"] = df["date"].dt.strftime("%Y-%m-%d")
     df["total"] = df["quantity"] * df["price"]
-
     st.subheader("Your data")
     st.dataframe(df)
 
