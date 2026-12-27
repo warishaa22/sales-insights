@@ -32,3 +32,30 @@ if file is not None:
 
     day_sales = df.groupby("date")["total"].sum()
     st.write("Best day:", day_sales.idxmax())
+
+    if st.button("Explain my sales"):
+        from crewai import Agent, Task, Crew, LLM
+
+        llm = LLM(model="groq/openai/gpt-oss-120b",
+                  api_key=st.secrets["GROQ_API_KEY"])
+
+        summary = f"""Total sales: {df['total'].sum()}
+Quantity sold by item: {qty.to_dict()}
+Sales by date: {day_sales.to_dict()}"""
+
+        analyst = Agent(role="Analyst", goal="Explain sales in easy words",
+                        backstory="You help small shop owners.", llm=llm)
+        advisor = Agent(role="Advisor", goal="Give practical suggestions",
+                        backstory="You advise small shops.", llm=llm)
+
+        task1 = Task(description="Explain these results: {summary}",
+                     expected_output="3 short points", agent=analyst)
+        task2 = Task(description="Suggest actions for these results: {summary}",
+                     expected_output="The explanation and 2 suggestions",
+                     agent=advisor, context=[task1])
+
+        crew = Crew(agents=[analyst, advisor], tasks=[task1, task2])
+
+        with st.spinner("Thinking..."):
+            result = crew.kickoff(inputs={"summary": summary})
+        st.write(result.raw)
